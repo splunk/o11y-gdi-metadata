@@ -1,13 +1,13 @@
 component: Splunk Distribution of OpenTelemetry .NET
-version: 1.18.0
+version: 1.19.0
 dependencies:
   - name: OpenTelemetry .NET
     source_href: https://github.com/open-telemetry/opentelemetry-dotnet
-    version: 1.21.0
+    version: 1.22.0
     stability: stable
   - name: OpenTelemetry .NET Automatic Instrumentation
     source_href: https://github.com/open-telemetry/opentelemetry-dotnet-instrumentation
-    version: 1.20.0
+    version: 1.21.0
     stability: stable
 settings:
   - env: OTEL_DOTNET_AUTO_EXCLUDE_PROCESSES
@@ -24,6 +24,11 @@ settings:
     description: Metrics are collected by default. To deactivate metric collection, set the environment variable to `false`. Data from custom or manual instrumentation is not affected.
     default: 'true'
     type: boolean
+    category: general
+  - env: OTEL_METRICS_EXEMPLAR_FILTER
+    description: Controls which measurements can become exemplars. Supported values are `always_off`, `always_on`, and `trace_based`. With file-based configuration, use `meter_provider.exemplar_filter`, which defaults to `trace_based`.
+    default: 'always_off'
+    type: string
     category: general
   - env: OTEL_DOTNET_AUTO_LOGS_ENABLED
     description: Logs are collected by default. To deactivate log collection, set the environment variable to `false`. Data from custom or manual instrumentation is not affected.
@@ -226,7 +231,7 @@ settings:
     type: string
     category: profiling
   - env: SPLUNK_PROFILER_CALL_STACK_INTERVAL
-    description: Frequency with which call stacks are sampled, in milliseconds.
+    description: Frequency with which call stacks are sampled, in milliseconds. Values below 1000 ms use the default.
     default: '10000'
     type: int
     category: profiling
@@ -441,9 +446,14 @@ settings:
     type: string
     category: opamp
   - env: SPLUNK_OPAMP_REMOTE_CONFIG
-    description: Enables OpAMP remote configuration for CPU profiling, memory profiling, and Callgraphs, including sampling settings. Requires OpAMP to be enabled. Memory profiling is not supported on .NET Framework.
+    description: Enables OpAMP remote configuration for CPU profiling, memory profiling, and Callgraphs, including their respective settings. Requires OpAMP to be enabled. Memory profiling is not supported on .NET Framework.
     default: 'false'
     type: boolean
+    category: opamp
+  - env: SPLUNK_OPAMP_REMOTE_CONFIG_THROTTLE_INTERVAL
+    description: Minimum time in milliseconds between accepted remote configuration updates. Set to 0 to disable throttling.
+    default: '60000'
+    type: int
     category: opamp
   - env: OTEL_DOTNET_AUTO_OPAMP_MAX_PENDING_CUSTOM_MESSAGES
     description: Maximum number of custom messages that may wait to be sent.
@@ -480,12 +490,12 @@ instrumentations:
       - name: ASP.NET Instrumentation for OpenTelemetry
         source_href: https://github.com/open-telemetry/opentelemetry-dotnet-contrib/tree/main/src/OpenTelemetry.Instrumentation.AspNet
         package_href: https://www.nuget.org/packages/OpenTelemetry.Instrumentation.AspNet
-        version: 1.21.0
+        version: 1.22.0
         stability: stable
       - name: ASP.NET Telemetry HttpModule for OpenTelemetry
         source_href: https://github.com/open-telemetry/opentelemetry-dotnet-contrib/tree/main/src/OpenTelemetry.Instrumentation.AspNet.TelemetryHttpModule
         package_href: https://www.nuget.org/packages/OpenTelemetry.Instrumentation.AspNet.TelemetryHttpModule
-        version: 1.21.0
+        version: 1.22.0
         stability: stable
     signals:
       - traces: []
@@ -522,7 +532,7 @@ instrumentations:
       - name: ASP.NET Core Instrumentation for OpenTelemetry .NET
         source_href: https://github.com/open-telemetry/opentelemetry-dotnet-contrib/tree/main/src/OpenTelemetry.Instrumentation.AspNetCore
         package_href: https://www.nuget.org/packages/OpenTelemetry.Instrumentation.AspNetCore
-        version: 1.21.0
+        version: 1.22.0
         stability: stable
     signals:
       - traces: []
@@ -719,7 +729,7 @@ instrumentations:
       - name: EntityFrameworkCore Instrumentation for OpenTelemetry .NET
         source_href: https://github.com/open-telemetry/opentelemetry-dotnet-contrib/tree/main/src/OpenTelemetry.Instrumentation.EntityFrameworkCore
         package_href: https://www.nuget.org/packages/OpenTelemetry.Instrumentation.EntityFrameworkCore
-        version: 1.21.0-beta.2
+        version: 1.22.0-beta.1
         stability: beta
     signals:
       - traces: []
@@ -750,7 +760,7 @@ instrumentations:
       - name: Grpc.Net.Client Instrumentation for OpenTelemetry
         source_href: https://github.com/open-telemetry/opentelemetry-dotnet-contrib/tree/main/src/OpenTelemetry.Instrumentation.GrpcNetClient
         package_href: https://www.nuget.org/packages/OpenTelemetry.Instrumentation.GrpcNetClient
-        version: 1.21.0-beta.1
+        version: 1.22.0-beta.1
         stability: beta
     signals:
       - traces: []
@@ -778,7 +788,7 @@ instrumentations:
       - name: HttpClient and HttpWebRequest instrumentation for OpenTelemetry
         source_href: https://github.com/open-telemetry/opentelemetry-dotnet-contrib/tree/main/src/OpenTelemetry.Instrumentation.Http
         package_href: https://www.nuget.org/packages/OpenTelemetry.Instrumentation.Http
-        version: 1.21.0
+        version: 1.22.0
         stability: stable
     signals:
       - traces: []
@@ -930,7 +940,7 @@ instrumentations:
             category_notes: Custom metric.
     settings:
       - env: OTEL_DOTNET_AUTO_NPGSQL_CONTEXT_PROPAGATION
-        description: Whether the Npgsql instrumentation propagates the W3C traceparent to PostgreSQL through `application_name` for non-multiplexed commands and Npgsql 10 COPY operations.
+        description: Whether the Npgsql instrumentation propagates the W3C traceparent to PostgreSQL through `application_name` for non-multiplexed commands and Npgsql 10 and later COPY operations.
         default: 'false'
         type: boolean
         category: instrumentation
@@ -991,7 +1001,7 @@ instrumentations:
       - name: QuartzNET Instrumentation for OpenTelemetry .NET
         source_href: https://github.com/open-telemetry/opentelemetry-dotnet-contrib/tree/main/src/OpenTelemetry.Instrumentation.Quartz
         package_href: https://www.nuget.org/packages/OpenTelemetry.Instrumentation.Quartz
-        version: 1.21.0-beta.1
+        version: 1.22.0-beta.1
         stability: beta
     signals:
       - traces: []
@@ -1020,7 +1030,7 @@ instrumentations:
       - name: SqlClient instrumentation for OpenTelemetry .NET
         source_href: https://github.com/open-telemetry/opentelemetry-dotnet-contrib/tree/main/src/OpenTelemetry.Instrumentation.SqlClient
         package_href: https://www.nuget.org/packages/OpenTelemetry.Instrumentation.SqlClient
-        version: 1.21.0
+        version: 1.22.0
         stability: stable
     signals:
       - traces: []
@@ -1048,15 +1058,15 @@ instrumentations:
       - STACKEXCHANGEREDIS
     instrumented_components:
       - name: StackExchange.Redis
-        supported_versions: 2.6.122 to 4.0.0
-    description: Versions 3.1.0 and higher are supported only on .NET.
+        supported_versions: 2.13.26 to below 3.0.0, or 3.5.15 to below 4.0.0
+    description: StackExchange.Redis 3.x instrumentation is supported only on .NET.
     stability: beta
     support: community
     dependencies:
       - name: StackExchange.Redis Instrumentation for OpenTelemetry
         source_href: https://github.com/open-telemetry/opentelemetry-dotnet-contrib/tree/main/src/OpenTelemetry.Instrumentation.StackExchangeRedis
         package_href: https://www.nuget.org/packages/OpenTelemetry.Instrumentation.StackExchangeRedis
-        version: 1.21.0-beta.1
+        version: 1.22.0-beta.1
         stability: beta
     signals:
       - traces: []
@@ -1073,7 +1083,7 @@ instrumentations:
       - name: WCF Instrumentation for OpenTelemetry .NET
         source_href: https://github.com/open-telemetry/opentelemetry-dotnet-contrib/tree/main/src/OpenTelemetry.Instrumentation.Wcf
         package_href: https://www.nuget.org/packages/OpenTelemetry.Instrumentation.Wcf
-        version: 1.21.0-beta.1
+        version: 1.22.0-beta.1
         stability: beta
     signals:
       - traces: []
@@ -1098,7 +1108,7 @@ instrumentations:
       - name: Runtime Instrumentation for OpenTelemetry .NET
         source_href: https://github.com/open-telemetry/opentelemetry-dotnet-contrib/tree/main/src/OpenTelemetry.Instrumentation.Runtime
         package_href: https://www.nuget.org/packages/OpenTelemetry.Instrumentation.Runtime
-        version: 1.21.0
+        version: 1.22.0
         stability: stable
     signals:
       - metrics:
@@ -1204,7 +1214,7 @@ instrumentations:
       - name: Process Instrumentation for OpenTelemetry .NET
         source_href: https://github.com/open-telemetry/opentelemetry-dotnet-contrib/tree/main/src/OpenTelemetry.Instrumentation.Process
         package_href: https://www.nuget.org/packages/OpenTelemetry.Instrumentation.Process
-        version: 1.21.0-rc.1
+        version: 1.22.0-rc.1
         stability: release candidate
     signals:
       - metrics:
@@ -1296,7 +1306,7 @@ resource_detectors:
       - name: Resource Detectors for Azure cloud environments
         source_href: https://github.com/open-telemetry/opentelemetry-dotnet-contrib/tree/main/src/OpenTelemetry.Resources.Azure
         package_href: https://www.nuget.org/packages/OpenTelemetry.Resources.Azure
-        version: 1.21.0-beta.1
+        version: 1.22.0-beta.1
         stability: beta
   - key: AZURECONTAINERAPPS
     description: Azure Container Apps detector. Not supported on .NET Framework.
@@ -1312,7 +1322,7 @@ resource_detectors:
       - name: Resource Detectors for Azure cloud environments
         source_href: https://github.com/open-telemetry/opentelemetry-dotnet-contrib/tree/main/src/OpenTelemetry.Resources.Azure
         package_href: https://www.nuget.org/packages/OpenTelemetry.Resources.Azure
-        version: 1.21.0-beta.1
+        version: 1.22.0-beta.1
         stability: beta
   - key: CONTAINER
     description: Container detector. For example, Docker or Podman containers. Not supported on .NET Framework.
@@ -1325,7 +1335,7 @@ resource_detectors:
       - name: Container Resource Detectors
         source_href: https://github.com/open-telemetry/opentelemetry-dotnet-contrib/tree/main/src/OpenTelemetry.Resources.Container
         package_href: https://www.nuget.org/packages/OpenTelemetry.Resources.Container
-        version: 1.21.0-beta.1
+        version: 1.22.0-beta.1
         stability: beta
   - key: HOST
     description: Host detector.
@@ -1338,7 +1348,7 @@ resource_detectors:
       - name: Host Resource Detectors
         source_href: https://github.com/open-telemetry/opentelemetry-dotnet-contrib/tree/main/src/OpenTelemetry.Resources.Host
         package_href: https://www.nuget.org/packages/OpenTelemetry.Resources.Host
-        version: 1.21.0-beta.1
+        version: 1.22.0-beta.1
         stability: beta
   - key: OPERATINGSYSTEM
     description: Operating System detector.
@@ -1354,7 +1364,7 @@ resource_detectors:
       - name: Operating System Detectors
         source_href: https://github.com/open-telemetry/opentelemetry-dotnet-contrib/blob/main/src/OpenTelemetry.Resources.OperatingSystem
         package_href: https://www.nuget.org/packages/OpenTelemetry.Resources.OperatingSystem
-        version: 1.21.0-beta.1
+        version: 1.22.0-beta.1
         stability: beta
   - key: PROCESS
     description: Process detector.
@@ -1368,7 +1378,7 @@ resource_detectors:
       - name: Process Resource Detectors
         source_href: https://github.com/open-telemetry/opentelemetry-dotnet-contrib/tree/main/src/OpenTelemetry.Resources.Process
         package_href: https://www.nuget.org/packages/OpenTelemetry.Resources.Process
-        version: 1.21.0-rc.1
+        version: 1.22.0-rc.1
         stability: release candidate
   - key: PROCESSRUNTIME
     description: Process Runtime detector.
@@ -1382,5 +1392,5 @@ resource_detectors:
       - name: Process Runtime Resource Detectors
         source_href: https://github.com/open-telemetry/opentelemetry-dotnet-contrib/tree/main/src/OpenTelemetry.Resources.ProcessRuntime
         package_href: https://www.nuget.org/packages/OpenTelemetry.Resources.ProcessRuntime
-        version: 1.21.0-beta.1
+        version: 1.22.0-beta.1
         stability: beta
